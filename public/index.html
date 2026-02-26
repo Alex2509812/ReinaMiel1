@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="/assets/img/logo-removebg-preview.png" type="image/png">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <link rel="stylesheet" href="/assets/css/index.css">
+    <title>ReinaMiel - Oro Líquido</title>
+
+    <style>
+        html {
+            scroll-behavior: smooth;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="fondo-miel"></div>
+
+    <header>
+        <div class="header-container">
+            <div class="nav-glass">
+
+                <div class="logo">
+                    <a href="/index.html">
+                        <img src="/assets/img/logo-removebg-preview.png" class="logo-imagen" alt="Logo">
+                    </a>
+                </div>
+
+                <div class="menu-items">
+                    <a href="/pages/catalogo.html">Catálogo</a>
+                    <a href="/pages/contacto.html">Contacto</a>
+                    <a href="#historia">Nuestra Historia</a>
+                    <a href="#mision-vision">Misión y Visión</a>
+                </div>
+
+            </div>
+
+            <div class="btn-login" id="carrito-link">🛒</div>
+            <div class="btn-login" id="perfil-link">👤</div>
+
+        </div>
+    </header>
+
+    <main>
+        <section class="hero-section">
+            <div class="hero-titulo">
+                <h1>ReinaMiel</h1>
+                <p class="subtitulo">La esencia pura de la naturaleza en tu mesa</p>
+            </div>
+        </section>
+
+        <section id="historia" class="white-zone">
+            <div class="contenedor-texto">
+                <h2>Nuestra Historia</h2>
+                <p>En <strong>ReinaMiel</strong>, creemos que la apicultura es un arte que debe protegerse.
+                    Lo que comenzó como un pequeño proyecto familiar en 2020 se ha convertido en un referente
+                    de pureza y sostenibilidad.</p>
+                <p>Nuestros procesos respetan los ciclos naturales de las abejas.
+                    No utilizamos pesticidas ni azúcares añadidos.
+                    La transparencia es nuestro ingrediente principal.</p>
+            </div>
+        </section>
+
+        <section id="mision-vision" class="black-zone">
+            <div class="contenedor-texto">
+                <div class="grid-info">
+                    <div>
+                        <h2>Misión</h2>
+                        <p>Fomentar un consumo consciente y saludable a través de la producción
+                            de miel 100% natural, garantizando el bienestar de las abejas.</p>
+                    </div>
+                    <div>
+                        <h2>Visión</h2>
+                        <p>Consolidarnos como la marca de apicultura gourmet más respetada del país,
+                            liderando iniciativas de reforestación y educación ambiental.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <div class="footer-contenedor">
+            <div class="redes">
+                <a href="https://www.facebook.com/share/1DPb9GffaA/?mibextid=wwXIfr" target="_blank">
+                    <i class="fab fa-facebook-f"></i>
+                </a>
+                <a href="https://www.instagram.com/rei_namiel" target="_blank">
+                    <i class="fab fa-instagram"></i>
+                </a>
+                <a href="https://x.com/miel_reina12345" target="_blank">
+                    <i class="fa-brands fa-x-twitter"></i>
+                </a>
+            </div>
+            <div class="legales">
+                <p>© 2026 ReinaMiel - Todos los derechos reservados.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r134/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/vanta/0.5.24/vanta.waves.min.js"></script>
+
+    <script>
+        // Animación de fondo
+        VANTA.WAVES({
+            el: "#fondo-miel",
+            mouseControls: true,
+            touchControls: true,
+            gyroControls: false,
+            minHeight: 200,
+            minWidth: 200,
+            scale: 1,
+            scaleMobile: 1,
+            color: 0xff8f00,
+            shininess: 90,
+            waveHeight: 15,
+            waveSpeed: 0.25,
+            zoom: 0.65
+        });
+
+        // Lógica de navegación y sesión
+        window.onload = () => {
+            const sesion = JSON.parse(localStorage.getItem('usuario_miel'));
+            const linkPerfil = document.getElementById('perfil-link');
+            const linkCarrito = document.getElementById('carrito-link');
+
+            if (sesion && linkPerfil) {
+                linkPerfil.onclick = (e) => {
+                    e.preventDefault();
+                    if (sesion.rol === 'admin') {
+                        // CORRECCIÓN: Ruta a admin dentro de /pages/
+                        window.location.href = '/pages/admin.html';
+                    } else {
+                        if (confirm("¿Cerrar sesión?")) {
+                            localStorage.removeItem('usuario_miel');
+                            window.location.reload();
+                        }
+                    }
+                };
+            } else if (linkPerfil) {
+                linkPerfil.onclick = () => window.location.href = '/pages/login.html';
+            }
+
+            if (linkCarrito) {
+                linkCarrito.onclick = () => {
+                    // Si hay sesión va al catálogo, si no al login
+                    window.location.href = sesion ? '/pages/catalogo.html' : '/pages/login.html';
+                };
+            }
+        };
+    </script>
+</body>
+</html>

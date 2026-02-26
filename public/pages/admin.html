@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="/assets/css/admin.css">
+    <title>Panel Admin - ReinaMiel</title>
+    <link rel="icon" href="/assets/img/logo-removebg-preview.png" type="image/png">
+    <style>
+        .search-input {
+            width: 100%;
+            max-width: 300px;
+            padding: 10px;
+            margin-bottom: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+            outline: none;
+        }
+        .search-input:focus {
+            border-color: #f39c12;
+            box-shadow: 0 0 5px rgba(243, 156, 18, 0.3);
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="header-container">
+            <div class="nav-glass">
+                <div class="logo">
+                    <a href="/"><img src="/assets/img/logo-removebg-preview.png" class="logo-imagen" alt="Logo"></a>
+                </div>
+                <div class="menu-items">
+                    <a href="/pages/catalogo.html">Catálogo</a>
+                    <a href="/pages/contacto.html">Contacto</a>
+                </div>
+            </div>
+            <div class="btn-login" id="btn-logout-admin">👤</div>
+        </div>
+    </header>
+
+    <div class="admin-content">
+        <div class="card">
+            <h2>Inventario de Miel <button class="btn btn-add" onclick="abrirP()">+ Nuevo Producto</button></h2>
+            <input type="text" class="search-input" id="busqueda-productos" placeholder="Buscar producto..." onkeyup="filtrarTabla('tabla-productos', this.value)">
+            <table>
+                <thead>
+                    <tr><th>Producto</th><th>Nombre</th><th>Precio</th><th>Acciones</th></tr>
+                </thead>
+                <tbody id="tabla-productos"></tbody>
+            </table>
+        </div>
+
+        <div class="card">
+            <h2>Gestión de Usuarios <button class="btn btn-add" onclick="abrirU()">+ Nuevo Usuario</button></h2>
+            <input type="text" class="search-input" id="busqueda-usuarios" placeholder="Buscar usuario..." onkeyup="filtrarTabla('tabla-usuarios', this.value)">
+            <table>
+                <thead>
+                    <tr><th>Nombre</th><th>Email</th><th>Rol</th><th>Acciones</th></tr>
+                </thead>
+                <tbody id="tabla-usuarios"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="modalP" class="modal">
+        <div class="modal-content">
+            <span class="close-modal" onclick="cerrarModal('modalP')">&times;</span>
+            <h2>Producto</h2>
+            <form id="form-p">
+                <input type="hidden" id="p-id">
+                <input type="text" id="p-nombre" placeholder="Nombre" required>
+                <input type="number" id="p-precio" placeholder="Precio" step="0.01" required>
+                <input type="text" id="p-img" placeholder="URL Imagen">
+                <input type="text" id="p-cat" placeholder="Categoría">
+                <textarea id="p-desc" rows="3" placeholder="Descripción"></textarea>
+                <button type="submit" class="btn btn-save">Guardar</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="modalU" class="modal">
+        <div class="modal-content">
+            <span class="close-modal" onclick="cerrarModal('modalU')">&times;</span>
+            <h2 id="titulo-u">Usuario</h2>
+            <form id="form-u">
+                <input type="hidden" id="u-id">
+                <input type="text" id="u-nombre" placeholder="Nombre completo" required>
+                <input type="email" id="u-email" placeholder="Correo electrónico" required>
+                <div id="wrapper-pass"><input type="password" id="u-pass" placeholder="Contraseña"></div>
+                <select id="u-rol">
+                    <option value="cliente">Cliente</option>
+                    <option value="admin">Administrador</option>
+                </select>
+                <button type="submit" class="btn btn-save">Guardar Usuario</button>
+            </form>
+        </div>
+    </div>
+
+<script>
+
+    (function() {
+        const ses = JSON.parse(localStorage.getItem('usuario_miel'));
+        if (!ses || String(ses.rol).toLowerCase() !== 'admin') window.location.replace('/pages/login.html');
+    })();
+
+    document.getElementById('btn-logout-admin').onclick = () => {
+        if(confirm("¿Cerrar sesión administrativa?")) {
+            localStorage.clear();
+            window.location.replace('/pages/login.html');
+        }
+    };
+
+    function cerrarModal(id) { document.getElementById(id).style.display = 'none'; }
+
+    function abrirP(id='', nom='', pre='', img='', cat='', des='') {
+        document.getElementById('p-id').value = id;
+        document.getElementById('p-nombre').value = nom;
+        document.getElementById('p-precio').value = pre;
+        document.getElementById('p-img').value = img;
+        document.getElementById('p-cat').value = cat;
+        document.getElementById('p-desc').value = des;
+        document.getElementById('modalP').style.display = 'block';
+    }
+
+    function abrirU(id='', nom='', email='', rol='cliente') {
+        document.getElementById('u-id').value = id;
+        document.getElementById('u-nombre').value = nom;
+        document.getElementById('u-email').value = email;
+        document.getElementById('u-rol').value = rol;
+        const pass = document.getElementById('wrapper-pass');
+        if(id) pass.classList.add('hidden'); else pass.classList.remove('hidden');
+        document.getElementById('modalU').style.display = 'block';
+    }
+
+    function filtrarTabla(tablaId, texto) {
+        const filas = document.querySelectorAll(`#${tablaId} tr`);
+        const busqueda = texto.toLowerCase();
+        filas.forEach(fila => {
+            const contenido = fila.innerText.toLowerCase();
+            fila.style.display = contenido.includes(busqueda) ? '' : 'none';
+        });
+    }
+
+    async function cargar() {
+        const resP = await fetch('/api/productos');
+        const prods = await resP.json();
+        document.getElementById('tabla-productos').innerHTML = prods.map(p => `
+            <tr>
+                <td><img src="${p.imagen_url}" class="img-preview" onerror="this.src='https://via.placeholder.com/45'"></td>
+                <td><b>${p.nombre}</b></td>
+                <td>$${p.precio}</td>
+                <td>
+                    <button class="btn btn-edit" onclick="abrirP(${p.id},'${p.nombre}',${p.precio},'${p.imagen_url}','${p.categoria}','${p.descripcion}')">✎</button>
+                    <button class="btn btn-del" onclick="delP(${p.id})">🗑</button>
+                </td>
+            </tr>`).join('');
+
+        const resU = await fetch('/api/auth');
+        const users = await resU.json();
+        document.getElementById('tabla-usuarios').innerHTML = users.map(u => `
+            <tr>
+                <td>${u.nombre}</td>
+                <td>${u.email}</td>
+                <td><span class="badge badge-${u.rol}">${u.rol}</span></td>
+                <td>
+                    <button class="btn btn-edit" onclick="abrirU(${u.id},'${u.nombre}','${u.email}','${u.rol}')">✎</button>
+                    <button class="btn btn-del" onclick="delU(${u.id})">🗑</button>
+                </td>
+            </tr>`).join('');
+    }
+
+    document.getElementById('form-p').onsubmit = async (e) => {
+        e.preventDefault();
+        const id = document.getElementById('p-id').value;
+        const data = {
+            nombre: document.getElementById('p-nombre').value,
+            precio: document.getElementById('p-precio').value,
+            imagen_url: document.getElementById('p-img').value,
+            categoria: document.getElementById('p-cat').value,
+            descripcion: document.getElementById('p-desc').value
+        };
+        await fetch(id ? `/api/productos/${id}` : '/api/productos', {
+            method: id ? 'PUT' : 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(data)
+        });
+        cerrarModal('modalP'); cargar();
+    };
+
+    document.getElementById('form-u').onsubmit = async (e) => {
+        e.preventDefault();
+        const id = document.getElementById('u-id').value;
+        const data = {
+            nombre: document.getElementById('u-nombre').value,
+            email: document.getElementById('u-email').value,
+            rol: document.getElementById('u-rol').value
+        };
+        if(!id) data.contraseña = document.getElementById('u-pass').value || '123456';
+        await fetch(id ? `/api/auth/${id}` : '/api/auth', {
+            method: id ? 'PUT' : 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(data)
+        });
+        cerrarModal('modalU'); cargar();
+    };
+
+    async function delP(id) { if(confirm('¿Eliminar producto?')) { await fetch(`/api/productos/${id}`, {method:'DELETE'}); cargar(); } }
+    async function delU(id) { if(confirm('¿Eliminar usuario?')) { await fetch(`/api/auth/${id}`, {method:'DELETE'}); cargar(); } }
+
+    cargar();
+</script>
+</body>
+</html>

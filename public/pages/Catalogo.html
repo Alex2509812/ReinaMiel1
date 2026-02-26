@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="/assets/img/logo-removebg-preview.png" type="image/png">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <link rel="stylesheet" href="/assets/css/catalogo.css">
+    <title>ReinaMiel - Catálogo</title>
+    <script src="https://www.paypal.com/sdk/js?client-id=test&currency=MXN&locale=es_MX&disable-funding=credit,paylater,venmo"></script>
+    
+    <style>
+        .modal-alerta {
+            display: none;
+            position: fixed;
+            z-index: 9999;
+            left: 0; top: 0;
+            width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(8px);
+        }
+        .modal-alerta-contenido {
+            background: white;
+            margin: 10% auto;
+            padding: 30px;
+            border-radius: 20px;
+            width: 90%;
+            max-width: 400px;
+            text-align: center;
+        }
+        .modal-alerta-contenido i { font-size: 4rem; margin-bottom: 20px; }
+        .btn-modal {
+            display: inline-block;
+            margin-top: 20px;
+            padding: 10px 25px;
+            background: #f39c12;
+            color: white;
+            text-decoration: none;
+            border-radius: 10px;
+            font-weight: bold;
+            border: none;
+            cursor: pointer;
+        }
+        #paypal-button-container {
+            margin-top: 15px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="header-container">
+        <div class="nav-glass">
+            <div class="logo">
+                <a href="/index.html"><img src="/assets/img/logo-removebg-preview.png" class="logo-imagen" alt="Logo"></a>
+            </div>
+            <div class="menu-items">
+                <a href="/pages/catalogo.html">Catálogo</a>
+                <a href="/pages/contacto.html">Contacto</a>
+            </div>
+        </div>
+        <div class="btn-login" id="perfil-link" style="cursor:pointer;">👤</div>
+    </div>
+</header>
+
+<div class="main-container">
+    <main id="contenedor-productos" class="productos-grid">
+        <p style="text-align: center; grid-column: 1/-1;">Cargando nuestro oro líquido...</p>
+    </main>
+
+    <aside class="carrito-sidebar">
+        <h2>🛒 Mi Carrito</h2>
+        <div id="items-carrito">
+            <p style="color: #666; font-size: 0.9rem; text-align: center;">Tu panal está vacío 🍯</p>
+        </div>
+        
+        <div class="total-seccion">
+            <div class="item-carrito" style="display: flex; justify-content: space-between; align-items: center;">
+                <strong>Total:</strong>
+                <span id="precio-total" style="font-weight: bold; color: #d35400; font-size: 1.2rem;">$0.00</span>
+            </div>
+            <button class="btn-comprar" id="btn-finalizar-dummy" style="width: 100%; margin-top: 10px;">Finalizar Pedido</button>
+            <div id="paypal-button-container"></div>
+        </div>
+    </aside>
+</div>
+
+<div id="modal-necesita-login" class="modal-alerta">
+    <div class="modal-alerta-contenido">
+        <i class="fas fa-user-lock" style="color: #f39c12;"></i>
+        <h2>¡Atención!</h2>
+        <p>Inicia sesión para poder comprar nuestro delicioso oro líquido.</p>
+        <a href="/pages/login.html" class="btn-modal">Ir al Login</a>
+        <span style="display:block; margin-top:15px; cursor:pointer; color:#888;" onclick="document.getElementById('modal-necesita-login').style.display='none'">Cerrar</span>
+    </div>
+</div>
+
+<div id="modal-exito-pago" class="modal-alerta">
+    <div class="modal-alerta-contenido">
+        <i class="fas fa-check-circle" style="color: #27ae60;"></i>
+        <h2>¡Pago Exitoso!</h2>
+        <p>Tu pedido ha sido procesado. ¡Gracias por tu compra!</p>
+        <button class="btn-modal" onclick="location.reload()">Aceptar</button>
+    </div>
+</div>
+
+<footer>
+    <div class="footer-contenedor">
+        <div class="redes">
+            <a href="#"><i class="fab fa-facebook-f"></i></a>
+            <a href="#"><i class="fab fa-instagram"></i></a>
+            <a href="#"><i class="fa-brands fa-x-twitter"></i></a>
+        </div>
+        <div class="legales">
+            <p>© 2026 ReinaMiel - Todos los derechos reservados.</p>
+        </div>
+    </div>
+</footer>
+
+<script src="/js/main.js"></script>
+
+<script>
+    // Lógica de Protección de Compra (requiere login)
+    document.addEventListener('click', (e) => {
+        const btn = e.target.closest('.btn-agregar') || e.target.closest('.btn-comprar') || e.target.id === 'btn-finalizar-dummy';
+        if (btn) {
+            if (!localStorage.getItem('usuario_miel')) {
+                e.stopImmediatePropagation();
+                e.preventDefault();
+                document.getElementById('modal-necesita-login').style.display = 'block';
+            }
+        }
+    }, true);
+
+    // Configuración de PayPal
+    const renderCardButton = () => {
+        const totalTexto = document.getElementById('precio-total').innerText;
+        const totalMXN = totalTexto.replace(/[^\d.-]/g, '');
+
+        if (parseFloat(totalMXN) <= 0) return;
+
+        paypal.Buttons({
+            style: { layout: 'vertical', color: 'black', shape: 'rect', label: 'pay' },
+            createOrder: (data, actions) => {
+                return actions.order.create({
+                    purchase_units: [{ amount: { currency_code: 'MXN', value: totalMXN } }]
+                });
+            },
+            onApprove: (data, actions) => {
+                return actions.order.capture().then(detalles => {
+                    document.getElementById('modal-exito-pago').style.display = 'block';
+                    localStorage.removeItem('carrito'); // Opcional: limpiar carrito local
+                });
+            }
+        }).render('#paypal-button-container');
+    };
+
+    // Lógica de Usuario y Checkout
+    window.addEventListener('load', () => {
+        const sesion = JSON.parse(localStorage.getItem('usuario_miel'));
+        const linkPerfil = document.getElementById('perfil-link');
+        const btnDummy = document.getElementById('btn-finalizar-dummy');
+        const paypalContainer = document.getElementById('paypal-button-container');
+
+        if (sesion && linkPerfil) {
+            linkPerfil.onclick = (e) => {
+                e.preventDefault();
+                if (sesion.rol === 'admin') {
+                    window.location.href = '/pages/admin.html';
+                } else if (confirm("¿Quieres cerrar sesión?")) {
+                    localStorage.removeItem('usuario_miel');
+                    window.location.reload();
+                }
+            };
+
+            btnDummy.onclick = () => {
+                const total = document.getElementById('precio-total').innerText;
+                if(total === "$0.00") return alert("Añade productos al carrito primero");
+                
+                btnDummy.style.display = 'none';
+                paypalContainer.style.display = 'block';
+                renderCardButton(); 
+            };
+        } else if (linkPerfil) {
+            linkPerfil.onclick = () => window.location.href = '/pages/login.html';
+        }
+    });
+
+    // Cerrar modales al hacer clic fuera
+    window.onclick = (e) => {
+        if (e.target.classList.contains('modal-alerta')) {
+            e.target.style.display = "none";
+        }
+    }
+</script>
+</body>
+</html>
